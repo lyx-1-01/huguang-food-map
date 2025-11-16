@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校园美食地图 - 岭南师范学院</title>
+    <link rel="stylesheet" href="https://a.amap.com/jsapi_demos/static/demo-center/css/demo-center.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            background: #f5f5f5;
+        }
+        #container {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        .header {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 999;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            color: #1890ff;
+            margin-bottom: 5px;
+            font-size: 18px;
+        }
+        .filter {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 999;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .filter h3 {
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        .filter label {
+            display: block;
+            margin: 5px 0;
+            cursor: pointer;
+        }
+        .legend {
+            position: absolute;
+            bottom: 30px;
+            left: 20px;
+            z-index: 999;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+        }
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        /* 新增：导航面板样式 */
+        #route-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 320px;
+            max-height: 400px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 999;
+            overflow-y: auto;
+            display: none;
+        }
+        .route-header {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8f9fa;
+            border-radius: 8px 8px 0 0;
+        }
+        .route-header h3 {
+            margin: 0;
+            font-size: 16px;
+            color: #333;
+        }
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #666;
+            padding: 0;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .close-btn:hover {
+            color: #333;
+        }
+        #route-info {
+            padding: 15px;
+        }
+        
+        /* 导航按钮样式 */
+        .nav-btn {
+            padding: 8px 16px;
+            background: #1890ff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 4px 0;
+            font-size: 12px;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        .nav-btn:hover {
+            background: #40a9ff;
+            transform: translateY(-1px);
+        }
+        .nav-btn.secondary {
+            background: #52c41a;
+        }
+        .nav-btn.secondary:hover {
+            background: #73d13d;
+        }
+        
+        /* 调整筛选面板位置，为导航面板腾出空间 */
+        .filter {
+            right: 360px; /* 为导航面板留出空间 */
+        }
+        
+        /* 移动端适配 */
+        @media (max-width: 768px) {
+            .filter {
+                right: 20px;
+                top: 120px;
+            }
+            #route-panel {
+                position: fixed;
+                top: auto;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                width: 100%;
+                max-height: 50vh;
+                border-radius: 12px 12px 0 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div class="header">
+            <h1>🏫 岭南师范学院美食地图</h1>
+            <p>探索校园内的美味佳肴</p>
+        </div>
+        
+        <div class="filter">
+            <h3>筛选类型</h3>
+            <label><input type="checkbox" checked data-type="食堂"> 食堂</label>
+            <label><input type="checkbox" checked data-type="奶茶店"> 奶茶店</label>
+            <label><input type="checkbox" checked data-type="便利店"> 便利店</label>
+            <label><input type="checkbox" checked data-type="小吃店"> 小吃店</label>
+        </div>
+
+        <!-- 新增：导航路线面板 -->
+        <div id="route-panel">
+            <div class="route-header">
+                <h3>🗺️ 导航路线</h3>
+                <button class="close-btn" onclick="clearNavigation()">×</button>
+            </div>
+            <div id="route-info">
+                <p style="color: #666; text-align: center; padding: 20px;">
+                    点击地图上的地点，然后选择导航方式
+                </p>
+            </div>
+        </div>
+
+        <div class="legend">
+            <h4>图例说明</h4>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #ff6b6b;"></div>
+                <span>食堂</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #4ecdc4;"></div>
+                <span>奶茶店</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #96ceb4;"></div>
+                <span>便利店</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #45b7d1;"></div>
+                <span>小吃店</span>
+            </div>
+        </div>
+
+        <div id="map"></div>
+    </div>
+
+    <!-- 引入高德地图JS API - 添加了AMap.Driving插件 -->
+    <script type="text/javascript" src="https://webapi.amap.com/maps?v=2.0&key=b59b29b72393ef92e4bb9b7119b75141&plugin=AMap.ToolBar,AMap.Scale,AMap.Geocoder,AMap.Driving"></script>
+    <script src="app.js"></script>
+</body>
+</html>
